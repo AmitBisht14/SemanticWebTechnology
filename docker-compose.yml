@@ -1,0 +1,14 @@
+services:
+  graphdb:
+    build:
+      context: ./docker/graphdb
+    image: semweb-graphdb:latest
+    container_name: graphdb
+    ports:
+      - "7200:7200"
+    volumes:
+      - graphdb-data:/opt/graphdb/home
+    restart: unless-stopped
+
+volumes:
+  graphdb-data:

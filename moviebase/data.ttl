@@ -1,0 +1,11 @@
+@prefix data: <https://mymovies.com/data#> .
+@prefix concepts: <https://mymovies.com/concepts#> .
+
+
+data:OrlandoBloom concepts:isFrom data:UK .
+data:OrlandoBloom concepts:hasOccupation data:actor .
+data:OrlandoBloom concepts:actsAs data:Balain .
+data:KingdomOfHeaven concepts:hasActor data:OrlandoBloom .
+data:KingdomOfHeaven concepts:is data:movie .
+data:KingdomOfHeaven concepts:hasRole data:Balain .
+data:Balain concepts:hasOccupation data:Blacksmith .
