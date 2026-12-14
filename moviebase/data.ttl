@@ -2,10 +2,15 @@
 @prefix concepts: <https://mymovies.com/concepts#> .
 @prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
-data:OrlandoBloom concepts:isFrom data:UK .
-data:OrlandoBloom rdf:type data:actor .
-data:OrlandoBloom concepts:actsAs data:Balain .
-data:KingdomOfHeaven concepts:hasActor data:OrlandoBloom .
-data:KingdomOfHeaven rdf:type data:movie .
-data:KingdomOfHeaven concepts:hasRole data:Balain .
+
+data:KingdomOfHeaven rdf:type concepts:Movie ;
+                    concepts:hasRole data:Balain ,
+                                     data:Godfrey ,
+                                     data:GuyDeLusignan ;
+                    concepts:hasActor data:OrlandoBloom ;
+.
+data:OrlandoBloom rdf:type data:actor ;
+                concepts:isFrom data:UK ;
+                concepts:actsAs data:Balain ;
+.
 data:Balain rdf:type data:Blacksmith .
