@@ -1,11 +1,11 @@
 @prefix data: <https://mymovies.com/data#> .
 @prefix concepts: <https://mymovies.com/concepts#> .
-
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
 
 data:OrlandoBloom concepts:isFrom data:UK .
-data:OrlandoBloom concepts:hasOccupation data:actor .
+data:OrlandoBloom rdf:type data:actor .
 data:OrlandoBloom concepts:actsAs data:Balain .
 data:KingdomOfHeaven concepts:hasActor data:OrlandoBloom .
-data:KingdomOfHeaven concepts:is data:movie .
+data:KingdomOfHeaven rdf:type data:movie .
 data:KingdomOfHeaven concepts:hasRole data:Balain .
-data:Balain concepts:hasOccupation data:Blacksmith .
+data:Balain rdf:type data:Blacksmith .
