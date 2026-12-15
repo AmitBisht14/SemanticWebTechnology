@@ -1,0 +1,83 @@
+# RDFS practice: crops, plants, fields.
+# Namespaces follow the org-wide pattern: one vocabulary namespace,
+# separate data namespaces per subject (crop, field), side by side under /id/.
+# myfarmdata.org is a made-up example domain.
+
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix obo:   <http://purl.obolibrary.org/obo/> .
+@prefix farm:  <https://myfarmdata.org/ontology#> .
+@prefix crop:  <https://myfarmdata.org/id/crop/> .
+@prefix field: <https://myfarmdata.org/id/field/> .
+
+# ==== SCHEMA (what can exist): start ====
+
+# ---- Classes: the circles ----
+farm:Plant a rdfs:Class ;
+    rdfs:label "Plant" ;
+    rdfs:comment "Any plant." .
+
+farm:Crop a rdfs:Class ;
+    rdfs:subClassOf farm:Plant ;          # Crop circle sits inside Plant circle
+    rdfs:label "Crop" ;
+    rdfs:comment "A plant grown for harvest." .
+
+farm:CropVariety a rdfs:Class ;
+    rdfs:subClassOf farm:Crop ;
+    rdfs:label "Crop variety" ;
+    rdfs:comment "A named cultivar of a crop species, e.g. HD 2967." .
+
+farm:Field a rdfs:Class ;                 # separate circle, outside Plant
+    rdfs:label "Field" ;
+    rdfs:comment "A piece of land where crops are grown." .
+
+# ---- Properties: the arrows ----
+farm:plantedIn a rdf:Property ;
+    rdfs:domain farm:Crop ;               # subject is a Crop
+    rdfs:range  farm:Field ;              # object is a Field
+    rdfs:label "planted in" .
+
+farm:species a rdf:Property ;
+    rdfs:domain farm:CropVariety ;
+    rdfs:label "species" ;
+    rdfs:comment "Links a variety to its species in NCBI Taxonomy." .
+
+farm:hasDate a rdf:Property ;
+    rdfs:range xsd:date ;
+    rdfs:label "has date" .
+
+farm:hasPlantingDate a rdf:Property ;
+    rdfs:subPropertyOf farm:hasDate ;     # more specific kind of hasDate
+    rdfs:domain farm:Crop ;
+    rdfs:label "has planting date" .
+
+# ==== SCHEMA: end ====
+
+
+# ==== DATA (what actually happened): start ====
+
+# Two varieties share a label but have different IRIs, so they stay separate things.
+crop:crop_001 a farm:CropVariety ;
+    rdfs:label "HD 2967" ;
+    farm:species obo:NCBITaxon_4565 ;     # shared IRI: bread wheat
+    farm:plantedIn field:field_12 ;
+    farm:hasPlantingDate "2026-11-05"^^xsd:date .
+
+crop:crop_002 a farm:CropVariety ;
+    rdfs:label "HD 2967" ;
+    farm:species obo:NCBITaxon_4565 .
+
+field:field_12 a farm:Field ;
+    rdfs:label "Field 12" .
+
+# ==== DATA: end ====
+
+
+# ==== INFERENCE (GraphDB with RDFS reasoning works these out; not stated above) ====
+# crop:crop_001  a              farm:Crop .     # CropVariety ⊂ Crop
+# crop:crop_001  a              farm:Plant .    # Crop ⊂ Plant
+# crop:crop_001  farm:hasDate   "2026-11-05" .  # hasPlantingDate ⊂ hasDate
+# Pitfall: domain/range do not reject bad data.
+#   "x farm:plantedIn field:field_12" would make GraphDB infer x a farm:Crop.
+#   Catching such mistakes is SHACL's job.
