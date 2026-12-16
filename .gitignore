@@ -1,0 +1,4 @@
+# Internal workplace material (table schemas, mappings): never commit
+private/
+# Downloaded tools (ROBOT jar)
+tools/

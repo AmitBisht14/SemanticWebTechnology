@@ -1,0 +1,132 @@
+# OWL practice (light depth): trials, plots, crops, fields.
+# myfarmdata.org is a made-up example domain.
+# obo:AGRO_TODO_* are placeholders; real AgrO IDs get looked up in OLS during alignment.
+
+@prefix rdf:   <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs:  <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl:   <http://www.w3.org/2002/07/owl#> .
+@prefix xsd:   <http://www.w3.org/2001/XMLSchema#> .
+@prefix skos:  <http://www.w3.org/2004/02/skos/core#> .
+@prefix obo:   <http://purl.obolibrary.org/obo/> .
+@prefix farm:  <https://myfarmdata.org/ontology#> .
+@prefix crop:  <https://myfarmdata.org/id/crop/> .
+@prefix field: <https://myfarmdata.org/id/field/> .
+@prefix trial: <https://myfarmdata.org/id/trial/> .
+@prefix plot:  <https://myfarmdata.org/id/plot/> .
+@prefix loc:   <https://myfarmdata.org/id/location/> .
+
+# ==== STEP 4 · ONTOLOGY HEADER: start ====
+<https://myfarmdata.org/ontology> a owl:Ontology ;
+    rdfs:label "Farm trial ontology" ;
+    owl:versionInfo "0.1" .
+    # owl:imports <http://purl.obolibrary.org/obo/agro.owl> .
+    # Left off: full AgrO = thousands of terms. Real setup imports a ROBOT extract instead.
+# ==== STEP 4 · ONTOLOGY HEADER: end ====
+
+
+# ==== CLASSES (tables): start ====
+farm:Plant a owl:Class ; rdfs:label "Plant" .
+farm:Crop  a owl:Class ; rdfs:subClassOf farm:Plant ; rdfs:label "Crop" .
+farm:Variety a owl:Class ;
+    rdfs:subClassOf farm:Crop ;
+    rdfs:label "Variety" ;
+    skos:altLabel "cultivar" , "genotype" .        # synonyms users actually say
+farm:Field    a owl:Class ; rdfs:label "Field" .
+farm:Trial    a owl:Class ; rdfs:label "Trial" ;    skos:altLabel "experiment" , "study" .
+farm:Plot     a owl:Class ; rdfs:label "Plot" .
+farm:Location a owl:Class ; rdfs:label "Location" ; skos:altLabel "site" .
+# ==== CLASSES: end ====
+
+
+# ==== STEP 1 · PROPERTY TYPES: start ====
+
+# ---- ObjectProperty: points to another thing → a join ----
+farm:plantedIn a owl:ObjectProperty ;
+    rdfs:domain farm:Crop ;
+    rdfs:range  farm:Field ;
+    rdfs:label "planted in" .
+
+farm:hasPlot a owl:ObjectProperty ;
+    rdfs:domain farm:Trial ;
+    rdfs:range  farm:Plot ;
+    rdfs:label "has plot" .
+
+farm:locatedAt a owl:ObjectProperty ;             # trial → location row in another table
+    rdfs:domain farm:Trial ;
+    rdfs:range  farm:Location ;
+    rdfs:label "located at" .
+
+# ---- DatatypeProperty: points to a value → a column ----
+farm:yieldTonnesPerHa a owl:DatatypeProperty ;
+    rdfs:domain farm:Crop ;
+    rdfs:range  xsd:decimal ;
+    rdfs:label "yield (t/ha)" ;
+    skos:altLabel "yield" , "harvest" .
+
+farm:locationName a owl:DatatypeProperty ;        # location kept as plain text in same row
+    rdfs:range xsd:string ;
+    rdfs:label "location name" .
+
+# ---- AnnotationProperty: notes for humans, ignored by reasoning ----
+farm:sourceColumn a owl:AnnotationProperty ;
+    rdfs:label "source column" ;
+    rdfs:comment "Databricks column a property came from." .
+
+farm:yieldTonnesPerHa farm:sourceColumn "trials.plot_results.yield_t_ha" .
+# ==== STEP 1 · PROPERTY TYPES: end ====
+
+
+# ==== STEP 2 · ALIGNMENT TO AgrO: start ====
+farm:Variety  rdfs:subClassOf     obo:AGRO_TODO_cultivar .     # narrower → subClassOf (default)
+farm:Field    rdfs:subClassOf     obo:AGRO_TODO_field .
+farm:Plot     owl:equivalentClass obo:AGRO_TODO_plot .         # exact match only → equivalentClass
+farm:yieldTonnesPerHa owl:equivalentProperty obo:AGRO_TODO_yield .
+# owl:sameAs is for individuals:  field:field_12 owl:sameAs <other dataset's field IRI> .
+# ==== STEP 2 · ALIGNMENT: end ====
+
+
+# ==== STEP 3 · CLASS & PROPERTY RELATIONS: start ====
+
+# Disjoint: no single thing can be both. Linked ≠ overlapping.
+farm:Crop  owl:disjointWith farm:Field .
+farm:Trial owl:disjointWith farm:Plot .
+
+# Inverse: same join, read backwards.
+farm:hasCrop a owl:ObjectProperty ;
+    owl:inverseOf farm:plantedIn ;
+    rdfs:label "has crop" .
+
+farm:plotOf a owl:ObjectProperty ;
+    owl:inverseOf farm:hasPlot ;
+    rdfs:label "plot of" .
+# ==== STEP 3 · RELATIONS: end ====
+
+
+# ==== DATA (learning only; real data stays in Databricks): start ====
+crop:crop_001 a farm:Variety ;
+    rdfs:label "HD 2967" ;
+    farm:plantedIn field:field_12 ;
+    farm:yieldTonnesPerHa "4.2"^^xsd:decimal .
+
+field:field_12 a farm:Field ; rdfs:label "Field 12" .
+
+trial:T2026_07 a farm:Trial ;
+    rdfs:label "Wheat N-rate trial 2026" ;
+    farm:locatedAt loc:pune_01 ;
+    farm:hasPlot plot:plot_01 , plot:plot_02 .
+
+plot:plot_01 a farm:Plot .
+plot:plot_02 a farm:Plot .
+loc:pune_01  a farm:Location ; rdfs:label "Pune research station" .
+# ==== DATA: end ====
+
+
+# ==== INFERENCE (OWL reasoner, e.g. GraphDB OWL2-RL ruleset) ====
+# field:field_12 farm:hasCrop crop:crop_001 .      # inverseOf plantedIn
+# plot:plot_01   farm:plotOf  trial:T2026_07 .      # inverseOf hasPlot
+# crop:crop_001  a farm:Crop , farm:Plant .         # subClassOf chain
+#
+# Mistake test — uncomment to see an inconsistency:
+# field:field_12 farm:plantedIn crop:crop_001 .
+#   RDFS: silently infers field_12 a Crop.
+#   OWL:  field_12 would be Crop AND Field, but they are disjoint → inconsistency reported.
